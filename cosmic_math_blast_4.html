@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cosmic Math">
+<title>Cosmic Math Blast</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800;900&display=swap');
+
+  :root{
+    --space-navy: #150A2E;
+    --space-navy-light: #1F1145;
+    --space-navy-lighter: #2A1660;
+    --nova-purple: #8B5CF6;
+    --nova-purple-dark: #6D28D9;
+    --comet-cyan: #22D3EE;
+    --supernova-pink: #F472B6;
+    --stardust-gold: #FBBF24;
+    --star-white: #F8FAFC;
+    --miss-red: #FB7185;
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body{
+    margin:0; padding:0; height:100%; overflow:hidden;
+    background: var(--space-navy);
+    font-family: 'Nunito', sans-serif;
+    color: var(--star-white);
+    -webkit-user-select:none; user-select:none;
+  }
+
+  #stars{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+  }
+  .star{
+    position:absolute; background:white; border-radius:50%;
+    animation: twinkle 3s ease-in-out infinite;
+    opacity:0.6;
+  }
+  @keyframes twinkle{
+    0%,100%{ opacity:0.2; } 50%{ opacity:0.9; }
+  }
+
+  .app{
+    position:relative; z-index:1;
+    height:100dvh; width:100vw;
+    display:flex; flex-direction:column;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+    max-width:520px; margin:0 auto;
+  }
+
+  /* HEADER */
+  .hud{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:10px;
+  }
+  .pill{
+    display:flex; align-items:center; gap:6px;
+    background: var(--space-navy-light);
+    border: 2px solid var(--space-navy-lighter);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size: 17px;
+  }
+  .pill.gold{ color: var(--stardust-gold); }
+  .pill.pink{ color: var(--supernova-pink); }
+  .pill .emoji{ font-size:18px; }
+
+  h1.title{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size: 22px;
+    text-align:center;
+    margin: 2px 0 12px;
+    letter-spacing:0.3px;
+    background: linear-gradient(90deg, var(--comet-cyan), var(--nova-purple), var(--supernova-pink));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+
+  /* TRAJECTORY METER */
+  .trajectory{
+    position:relative;
+    height:54px;
+    margin-bottom:10px;
+    flex-shrink:0;
+  }
+  .trajectory svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .rocket-emoji{
+    position:absolute; top:50%; font-size:26px;
+    transform: translate(-50%,-50%) rotate(90deg);
+    transition: left 0.6s cubic-bezier(.34,1.56,.64,1);
+    filter: drop-shadow(0 0 6px rgba(139,92,246,0.8));
+  }
+  .moon-emoji{
+    position:absolute; right:-6px; top:2px;
+    font-size:26px;
+    filter: drop-shadow(0 0 8px rgba(251,191,36,0.6));
+  }
+
+  /* MAIN QUESTION CARD */
+  .stage{
+    flex:1; display:flex; flex-direction:column;
+    justify-content:center; align-items:center;
+    gap: 22px; min-height:0;
+  }
+
+  .question-card{
+    background: linear-gradient(160deg, var(--space-navy-light), var(--space-navy-lighter));
+    border: 2px solid rgba(139,92,246,0.35);
+    border-radius: 28px;
+    padding: 28px 20px;
+    width:100%;
+    text-align:center;
+    box-shadow: 0 0 40px rgba(139,92,246,0.15), inset 0 1px 0 rgba(255,255,255,0.05);
+    position:relative;
+  }
+  .question-card.shake{ animation: shake 0.4s; }
+  @keyframes shake{
+    10%,90%{ transform: translateX(-6px); }
+    20%,80%{ transform: translateX(8px); }
+    30%,50%,70%{ transform: translateX(-10px); }
+    40%,60%{ transform: translateX(10px); }
+  }
+  .question-text{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size: clamp(42px, 12vw, 56px);
+    letter-spacing: 1px;
+    color: var(--star-white);
+    text-shadow: 0 0 20px rgba(139,92,246,0.5);
+  }
+  .op-badge{
+    display:inline-block; margin-bottom:8px;
+    font-family:'Baloo 2'; font-weight:700; font-size:12px;
+    color: var(--space-navy);
+    background: var(--comet-cyan);
+    padding:4px 12px; border-radius:999px;
+  }
+
+  .answers{
+    display:grid; grid-template-columns: 1fr 1fr;
+    gap:14px; width:100%;
+  }
+  .answer-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700; font-size: 28px;
+    color: var(--star-white);
+    background: var(--space-navy-light);
+    border: 2px solid var(--space-navy-lighter);
+    border-radius: 20px;
+    padding: 22px 8px;
+    cursor:pointer;
+    transition: transform 0.12s ease, background 0.15s, border-color 0.15s;
+  }
+  .answer-btn:active{ transform: scale(0.94); }
+  .answer-btn.correct{
+    background: rgba(34,211,238,0.18);
+    border-color: var(--comet-cyan);
+    color: var(--comet-cyan);
+  }
+  .answer-btn.wrong{
+    background: rgba(251,113,133,0.15);
+    border-color: var(--miss-red);
+    color: var(--miss-red);
+  }
+  .answer-btn:disabled{ cursor:default; }
+
+  .feedback{
+    position:absolute; top:8px; left:50%; transform:translateX(-50%);
+    font-family:'Baloo 2'; font-weight:700; font-size:14px;
+    padding: 4px 12px; border-radius:999px;
+    opacity:0; transition: opacity 0.2s;
+    white-space:nowrap;
+  }
+  .feedback.show{ opacity:1; }
+  .feedback.win{ background: var(--comet-cyan); color: var(--space-navy); }
+  .feedback.lose{ background: var(--miss-red); color: var(--space-navy); }
+
+  /* confetti burst */
+  .burst{
+    position:fixed; z-index:5; pointer-events:none;
+    font-size: 22px;
+  }
+  @keyframes burstFly{
+    0%{ transform: translate(0,0) scale(1); opacity:1; }
+    100%{ transform: var(--fly); opacity:0; }
+  }
+
+  /* Reset control */
+  .footer-row{
+    display:flex; justify-content:center; margin-top:8px;
+    flex-shrink:0;
+  }
+  .reset-btn{
+    background:none; border:none; color: rgba(248,250,252,0.4);
+    font-family:'Nunito'; font-weight:700; font-size:13px;
+    padding:6px 10px; cursor:pointer;
+  }
+
+  /* Streak flame pulse */
+  @keyframes pulseFlame{
+    0%,100%{ transform: scale(1); } 50%{ transform: scale(1.18); }
+  }
+  .flame-pulse{ animation: pulseFlame 0.5s ease; }
+
+  /* CELEBRATION OVERLAY */
+  .celebration{
+    position:fixed; inset:0; z-index:20;
+    display:none;
+    align-items:center; justify-content:center;
+    background: radial-gradient(circle at 50% 30%, rgba(139,92,246,0.35), rgba(21,10,46,0.96));
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .celebration.show{ display:flex; }
+  .celebration-card{
+    text-align:center;
+    padding: 36px 28px;
+    max-width:380px;
+    animation: popIn 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes popIn{
+    0%{ transform: scale(0.6); opacity:0; }
+    100%{ transform: scale(1); opacity:1; }
+  }
+  .celebration-moon{
+    font-size: 72px;
+    display:block;
+    margin-bottom: 8px;
+    animation: floatMoon 2.4s ease-in-out infinite;
+  }
+  @keyframes floatMoon{
+    0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-10px); }
+  }
+  .celebration-title{
+    font-family:'Baloo 2', sans-serif; font-weight:800;
+    font-size: 26px;
+    margin: 4px 0 6px;
+    background: linear-gradient(90deg, var(--comet-cyan), var(--stardust-gold));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .celebration-sub{
+    font-size:15px; color: rgba(248,250,252,0.75); margin-bottom:18px;
+  }
+  .celebration-stats{
+    display:flex; justify-content:center; gap:14px; margin-bottom:26px;
+  }
+  .stat-box{
+    background: var(--space-navy-light);
+    border: 1px solid var(--space-navy-lighter);
+    border-radius:16px;
+    padding: 12px 18px;
+    min-width:100px;
+  }
+  .stat-box .stat-value{
+    font-family:'Baloo 2'; font-weight:800; font-size:22px;
+    color: var(--stardust-gold);
+  }
+  .stat-box.time .stat-value{ color: var(--comet-cyan); }
+  .stat-box .stat-label{
+    font-size:11px; text-transform:uppercase; letter-spacing:0.5px;
+    color: rgba(248,250,252,0.5);
+  }
+  .fly-again-btn{
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:17px;
+    color: var(--space-navy);
+    background: linear-gradient(90deg, var(--comet-cyan), var(--nova-purple));
+    border:none; border-radius:999px;
+    padding: 14px 32px;
+    cursor:pointer;
+  }
+  .fly-again-btn:active{ transform: scale(0.96); }
+
+  /* falling celebration confetti */
+  .confetti-fall{
+    position:fixed; top:-20px; z-index:19; pointer-events:none;
+    font-size:20px;
+    animation: fallDown linear forwards;
+  }
+  @keyframes fallDown{
+    0%{ transform: translateY(0) rotate(0deg); opacity:1; }
+    100%{ transform: translateY(110vh) rotate(360deg); opacity:0.9; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="app">
+  <div class="hud">
+    <div class="pill gold"><span class="emoji">✨</span><span id="scoreVal">0</span></div>
+    <div class="pill pink"><span class="emoji" id="flameEmoji">🔥</span><span id="streakVal">0</span></div>
+  </div>
+
+  <h1 class="title">Cosmic Math Blast</h1>
+
+  <div class="trajectory">
+    <span class="moon-emoji">🌕</span>
+    <svg viewBox="0 0 320 40" preserveAspectRatio="none">
+      <path d="M10,30 Q160,-10 310,30" fill="none" stroke="#2A1660" stroke-width="4" stroke-linecap="round"/>
+      <path id="progressPath" d="M10,30 Q160,-10 310,30" fill="none" stroke="#8B5CF6" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 1000"/>
+    </svg>
+    <div class="rocket-emoji" id="rocketEl" style="left:10px;">🚀</div>
+  </div>
+
+  <div class="stage">
+    <div class="question-card" id="questionCard">
+      <div class="feedback" id="feedback"></div>
+      <div class="op-badge" id="opBadge">ADD</div>
+      <div class="question-text" id="questionText">? + ? </div>
+    </div>
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <div class="footer-row">
+    <button class="reset-btn" id="resetBtn">Restart mission</button>
+  </div>
+</div>
+
+<div class="celebration" id="celebration">
+  <div class="celebration-card">
+    <span class="celebration-moon">🌕</span>
+    <div class="celebration-title">You reached the Moon!</div>
+    <div class="celebration-sub">Amazing math piloting, astronaut!</div>
+    <div class="celebration-stats">
+      <div class="stat-box time">
+        <div class="stat-value" id="finalTime">0:00</div>
+        <div class="stat-label">Time</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="finalScore">0</div>
+        <div class="stat-label">Stardust</div>
+      </div>
+    </div>
+    <button class="fly-again-btn" id="flyAgainBtn">Fly Again</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---------- sound engine (synthesized, no audio files needed) ----------
+  let audioCtx = null;
+  function getCtx(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function tone(freq, startTime, duration, type, gainPeak){
+    const ctx = getCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, startTime);
+    gain.gain.setValueAtTime(0, startTime);
+    gain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  function playCorrectSound(comboLevel){
+    const ctx = getCtx();
+    const now = ctx.currentTime;
+    // cheerful ascending arpeggio, gets brighter/richer with bigger combos
+    const scales = [
+      [523.25, 659.25, 783.99],           // C5 E5 G5 - base
+      [523.25, 659.25, 783.99, 1046.50],  // + C6 - combo x2
+      [523.25, 659.25, 783.99, 1046.50, 1318.51], // + E6 - combo x3
+      [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98] // + G6 - combo x4
+    ];
+    const notes = scales[Math.min(comboLevel-1, scales.length-1)];
+    notes.forEach((freq, i) => {
+      tone(freq, now + i*0.07, 0.22, 'triangle', 0.09);
+    });
+    // little sparkle on top
+    tone(notes[notes.length-1]*2, now + notes.length*0.07, 0.18, 'sine', 0.05);
+  }
+
+  function playWrongSound(){
+    const ctx = getCtx();
+    const now = ctx.currentTime;
+    tone(196.00, now, 0.28, 'sine', 0.06);
+    tone(174.61, now + 0.09, 0.3, 'sine', 0.05);
+  }
+
+  // ---------- background stars ----------
+  const starsWrap = document.getElementById('stars');
+  for(let i=0;i<50;i++){
+    const s = document.createElement('div');
+    s.className='star';
+    const size = Math.random()*2.2+1;
+    s.style.width = size+'px';
+    s.style.height = size+'px';
+    s.style.left = Math.random()*100+'%';
+    s.style.top = Math.random()*100+'%';
+    s.style.animationDelay = (Math.random()*3)+'s';
+    starsWrap.appendChild(s);
+  }
+
+  // ---------- state ----------
+  let score = 0;
+  let streak = 0;
+  let totalCorrect = 0;
+  let path = document.getElementById('progressPath');
+  let svgEl = document.querySelector('.trajectory svg');
+  let pathLength = path.getTotalLength();
+  path.style.strokeDasharray = pathLength;
+  path.style.strokeDashoffset = pathLength;
+
+  const scoreEl = document.getElementById('scoreVal');
+  const streakEl = document.getElementById('streakVal');
+  const flameEl = document.getElementById('flameEmoji');
+  const rocketEl = document.getElementById('rocketEl');
+  const questionCard = document.getElementById('questionCard');
+  const questionText = document.getElementById('questionText');
+  const opBadge = document.getElementById('opBadge');
+  const answersEl = document.getElementById('answers');
+  const feedbackEl = document.getElementById('feedback');
+  const celebrationEl = document.getElementById('celebration');
+  const finalTimeEl = document.getElementById('finalTime');
+  const finalScoreEl = document.getElementById('finalScore');
+
+  // Total correct answers needed to reach the Moon.
+  // (Matches the same overall length as reaching "level 4" in the old system.)
+  const MOON_TARGET = 24;
+
+  // Difficulty tiers, spread across the journey to the Moon.
+  // Multiplication is introduced earlier than before (right after the first tier).
+  function getDifficultyTier(){
+    if(totalCorrect < 6) return 1;   // warm-up: small addition/subtraction
+    if(totalCorrect < 14) return 2;  // bigger add/sub + multiplication introduced
+    return 3;                        // toughest mix, biggest numbers
+  }
+
+  function multiplier(){
+    if(streak >= 10) return 4;
+    if(streak >= 6) return 3;
+    if(streak >= 3) return 2;
+    return 1;
+  }
+
+  let gameStartTime = Date.now();
+  let moonReached = false;
+
+  function formatTime(ms){
+    const totalSec = Math.floor(ms/1000);
+    const m = Math.floor(totalSec/60);
+    const s = totalSec % 60;
+    return m + ':' + String(s).padStart(2,'0');
+  }
+
+  function updateHUD(){
+    scoreEl.textContent = score;
+    streakEl.textContent = streak;
+
+    // move rocket along the full path to the Moon
+    // (convert from the SVG's internal viewBox units to the actual on-screen
+    // pixel size of the trajectory, since the svg stretches non-uniformly)
+    const progress = Math.min(1, totalCorrect / MOON_TARGET);
+    const pt = path.getPointAtLength(progress * pathLength);
+    const svgRect = svgEl.getBoundingClientRect();
+    const scaleX = svgRect.width / 320;
+    const scaleY = svgRect.height / 40;
+    rocketEl.style.left = (pt.x * scaleX) + 'px';
+    rocketEl.style.top = (pt.y * scaleY) + 'px';
+    path.style.strokeDashoffset = pathLength - (progress * pathLength);
+  }
+
+  function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+  function generateQuestion(){
+    const tier = getDifficultyTier();
+    let ops;
+    if(tier === 1) ops = ['add','sub'];
+    else ops = ['mul','mul','add','sub']; // multiplication now makes up at least half the questions
+
+    const op = ops[randInt(0, ops.length-1)];
+    let a,b,answer,label,symbol;
+
+    if(op === 'add'){
+      const max = tier === 1 ? 10 : (tier===2 ? 20 : 40);
+      a = randInt(1,max); b = randInt(1,max);
+      answer = a+b; symbol='+'; label='ADD FUEL';
+    } else if(op === 'sub'){
+      const max = tier === 1 ? 10 : (tier===2 ? 20 : 50);
+      a = randInt(1,max); b = randInt(0,a);
+      answer = a-b; symbol='−'; label='JETTISON';
+    } else { // mul
+      const max = tier === 2 ? 5 : 10;
+      a = randInt(1,max); b = randInt(1,max);
+      answer = a*b; symbol='×'; label='WARP BOOST';
+    }
+
+    // build distractors
+    const distractors = new Set();
+    while(distractors.size < 3){
+      let delta = randInt(-5,5);
+      if(delta === 0) delta = 1;
+      let d = answer + delta;
+      if(op==='mul'){
+        // plausible near-miss for multiplication
+        d = answer + (randInt(0,1)? a : -a) * (Math.random()<0.5?1:-1);
+        if(Math.random()<0.5) d = answer + randInt(-4,4);
+      }
+      if(d < 0) d = answer + Math.abs(delta) + 1;
+      if(d !== answer && d >= 0){ distractors.add(d); }
+    }
+
+    const choices = Array.from(distractors);
+    choices.push(answer);
+    // shuffle
+    for(let i=choices.length-1;i>0;i--){
+      const j = randInt(0,i);
+      [choices[i],choices[j]] = [choices[j],choices[i]];
+    }
+
+    return { a, b, symbol, answer, label, choices };
+  }
+
+  let current = null;
+
+  function renderQuestion(){
+    current = generateQuestion();
+    opBadge.textContent = current.label;
+    questionText.textContent = `${current.a} ${current.symbol} ${current.b}`;
+    answersEl.innerHTML = '';
+    current.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = choice;
+      btn.addEventListener('click', () => handleAnswer(choice, btn));
+      answersEl.appendChild(btn);
+    });
+    feedbackEl.classList.remove('show');
+  }
+
+  function burstConfetti(x,y, positive){
+    const emojis = positive ? ['✨','⭐','🌟','💫'] : [];
+    if(!positive) return;
+    for(let i=0;i<10;i++){
+      const el = document.createElement('div');
+      el.className = 'burst';
+      el.textContent = emojis[randInt(0,emojis.length-1)];
+      el.style.left = x+'px';
+      el.style.top = y+'px';
+      const angle = Math.random()*Math.PI*2;
+      const dist = 60+Math.random()*70;
+      const fx = Math.cos(angle)*dist;
+      const fy = Math.sin(angle)*dist;
+      el.style.setProperty('--fly', `translate(${fx}px, ${fy}px) scale(0.4)`);
+      el.style.animation = 'burstFly 0.7s ease-out forwards';
+      document.body.appendChild(el);
+      setTimeout(()=> el.remove(), 750);
+    }
+  }
+
+  function handleAnswer(choice, btn){
+    const buttons = Array.from(answersEl.children);
+    buttons.forEach(b => b.disabled = true);
+
+    if(choice === current.answer){
+      btn.classList.add('correct');
+      streak += 1;
+      totalCorrect += 1;
+      const pts = 10 * multiplier();
+      score += pts;
+      playCorrectSound(multiplier());
+      flameEl.classList.remove('flame-pulse');
+      void flameEl.offsetWidth;
+      flameEl.classList.add('flame-pulse');
+
+      feedbackEl.textContent = multiplier() > 1 ? `+${pts} · x${multiplier()} combo!` : `+${pts}`;
+      feedbackEl.className = 'feedback win show';
+
+      const rect = btn.getBoundingClientRect();
+      burstConfetti(rect.left+rect.width/2, rect.top+rect.height/2, true);
+
+      updateHUD();
+
+      if(totalCorrect >= MOON_TARGET){
+        moonReached = true;
+        setTimeout(showCelebration, 650);
+      } else {
+        setTimeout(renderQuestion, 700);
+      }
+    } else {
+      btn.classList.add('wrong');
+      buttons.forEach(b => { if(parseInt(b.textContent) === current.answer) b.classList.add('correct'); });
+      playWrongSound();
+      streak = 0;
+      totalCorrect = Math.max(0, totalCorrect - 2);
+      feedbackEl.textContent = 'Drifting back!';
+      feedbackEl.className = 'feedback lose show';
+      questionCard.classList.remove('shake');
+      void questionCard.offsetWidth;
+      questionCard.classList.add('shake');
+      updateHUD();
+      setTimeout(renderQuestion, 1100);
+    }
+  }
+
+  function rainConfetti(){
+    const emojis = ['✨','⭐','🌟','💫','🪐','🚀'];
+    const count = 40;
+    for(let i=0;i<count;i++){
+      const el = document.createElement('div');
+      el.className = 'confetti-fall';
+      el.textContent = emojis[randInt(0,emojis.length-1)];
+      el.style.left = Math.random()*100 + 'vw';
+      el.style.animationDuration = (2.2 + Math.random()*1.8) + 's';
+      el.style.fontSize = (14 + Math.random()*14) + 'px';
+      document.body.appendChild(el);
+      setTimeout(()=> el.remove(), 4200);
+    }
+  }
+
+  function showCelebration(){
+    const elapsedMs = Date.now() - gameStartTime;
+    finalTimeEl.textContent = formatTime(elapsedMs);
+    finalScoreEl.textContent = score;
+    celebrationEl.classList.add('show');
+    rainConfetti();
+    setTimeout(rainConfetti, 900);
+  }
+
+  function startNewGame(){
+    score = 0; streak = 0; totalCorrect = 0;
+    moonReached = false;
+    gameStartTime = Date.now();
+    celebrationEl.classList.remove('show');
+    updateHUD();
+    renderQuestion();
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', startNewGame);
+  document.getElementById('flyAgainBtn').addEventListener('click', startNewGame);
+
+  updateHUD();
+  renderQuestion();
+})();
+</script>
+
+</body>
+</html>
